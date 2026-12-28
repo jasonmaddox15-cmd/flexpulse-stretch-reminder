@@ -37,6 +37,7 @@ describe('hip PT (reps) and shoulder mobility (timed) routines', () => {
     const expectedIds = [
       'standing-kickbacks',
       'standing-side-kicks',
+      'single-leg-step-ups',
       'all-fours-kickbacks',
       'cat-cow',
       'clamshells',

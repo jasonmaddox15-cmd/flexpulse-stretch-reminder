@@ -7,9 +7,9 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
     category: 'hip-pt',
     trackingMode: 'reps',
     focusArea: 'Hip Labral PT',
-    durationMinutes: 4,
+    durationMinutes: 5,
     durationLabel: '2 × 10–15 reps',
-    instruction: 'Standing hip strength and banded stability.',
+    instruction: 'Standing hip strength, step ups, and banded stability.',
     exercises: [
       {
         id: 'standing-kickbacks',
@@ -21,6 +21,13 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
       {
         id: 'standing-side-kicks',
         name: 'Standing kicks to the side',
+        mode: 'reps',
+        prescription: '2 × 10–15 reps',
+        sets: 2,
+      },
+      {
+        id: 'single-leg-step-ups',
+        name: 'Single leg step ups',
         mode: 'reps',
         prescription: '2 × 10–15 reps',
         sets: 2,
@@ -41,7 +48,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
       },
     ],
     notificationBody:
-      'Hip PT (2×10–15 reps): standing kickbacks, side kicks, big steps & banded side steps.',
+      'Hip PT (2×10–15 reps): standing kickbacks, side kicks, single leg step ups, big steps & banded side steps.',
   },
   {
     id: 'shoulder-wall-chest',
