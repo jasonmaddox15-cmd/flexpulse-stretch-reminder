@@ -74,6 +74,7 @@ function MainApp() {
               onTogglePauseToday={app.togglePauseToday}
               onTestNotification={app.triggerTestNotification}
               onEnablePermissions={app.enablePermissions}
+              onEnableExactAlarms={app.enableExactAlarms}
             />
           )}
 

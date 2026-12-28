@@ -33,6 +33,7 @@ interface ScheduleScreenProps {
   onTogglePauseToday: () => void;
   onTestNotification: () => void;
   onEnablePermissions: () => void;
+  onEnableExactAlarms: () => void;
 }
 
 const INTERVAL_PRESETS = [30, 45, 60, 90];
@@ -53,6 +54,7 @@ export function ScheduleScreen({
   onTogglePauseToday,
   onTestNotification,
   onEnablePermissions,
+  onEnableExactAlarms,
 }: ScheduleScreenProps) {
   const adjustStart = (delta: number) => {
     const nextStart = clampMinutesOfDay(settings.startMinutes + delta);
@@ -85,15 +87,16 @@ export function ScheduleScreen({
     onUpdateSettings({ activeDays: nextDays });
   };
 
+  const exactWord = syncResult.exactAlarmsGranted ? 'exact ' : '';
   const strategyDescription =
     syncResult.strategy === 'daily'
-      ? `${syncResult.scheduledCount} repeating daily alerts active`
+      ? `${syncResult.scheduledCount} ${exactWord}daily alerts active`
       : syncResult.strategy === 'weekly'
-      ? `${syncResult.scheduledCount} repeating weekly alerts active`
+      ? `${syncResult.scheduledCount} ${exactWord}weekly alerts active`
       : syncResult.strategy === 'date-queue'
-      ? `${syncResult.scheduledCount} upcoming alerts queued`
+      ? `${syncResult.scheduledCount} upcoming ${exactWord}alerts queued`
       : syncResult.strategy === 'web-fallback'
-      ? `${syncResult.scheduledCount} daily slots (use Expo Go on iOS/Android for background alerts)`
+      ? `${syncResult.scheduledCount} daily slots (install APK on phone for alerts)`
       : 'No alerts currently scheduled';
 
   return (
@@ -159,6 +162,33 @@ export function ScheduleScreen({
               />
               <Text style={styles.permissionRowText}>
                 Enable system notification permissions
+              </Text>
+              <Ionicons
+                name="chevron-forward"
+                size={16}
+                color={COLORS.warning}
+              />
+            </Pressable>
+          </>
+        )}
+
+        {permissionStatus === 'granted' && !syncResult.exactAlarmsGranted && (
+          <>
+            <View style={styles.divider} />
+            <Pressable
+              onPress={onEnableExactAlarms}
+              style={({ pressed }) => [
+                styles.permissionRowBtn,
+                pressed && styles.pressed,
+              ]}
+            >
+              <Ionicons
+                name="alarm-outline"
+                size={18}
+                color={COLORS.warning}
+              />
+              <Text style={styles.permissionRowText}>
+                Allow Exact Alarms so Android delivers reminders on time
               </Text>
               <Ionicons
                 name="chevron-forward"

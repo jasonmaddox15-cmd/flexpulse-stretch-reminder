@@ -108,4 +108,5 @@ export interface NotificationSyncResult {
   scheduledCount: number;
   strategy: ScheduleStrategy;
   permissionStatus: PermissionState;
+  exactAlarmsGranted: boolean;
 }

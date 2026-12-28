@@ -13,12 +13,18 @@ import {
   MAX_IOS_SAFE_NOTIFICATIONS,
 } from '../utils/schedule';
 
-export const STRETCH_CHANNEL_ID = 'stretch-reminders';
+export const STRETCH_CHANNEL_ID = 'stretch-reminders-v2';
 export const STRETCH_CATEGORY_ID = 'stretch-reminder';
 export const ACTION_MARK_DONE = 'MARK_DONE';
 export const ACTION_SNOOZE_10 = 'SNOOZE_10';
 
 let handlerConfigured = false;
+let syncQueue: Promise<NotificationSyncResult> = Promise.resolve({
+  scheduledCount: 0,
+  strategy: 'none',
+  permissionStatus: 'undetermined',
+  exactAlarmsGranted: true,
+});
 
 export function configureNotifications(): void {
   if (handlerConfigured || Platform.OS === 'web') return;
@@ -40,10 +46,13 @@ export async function setupNotificationCategoriesAndChannel(): Promise<void> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(STRETCH_CHANNEL_ID, {
       name: 'Hip PT & Shoulder Reminders',
-      description: '3–5 minute daytime hip labral PT and shoulder mobility reminders every 45 minutes',
-      importance: Notifications.AndroidImportance.HIGH,
-      vibrationPattern: [0, 200, 120, 200],
+      description:
+        'Exact 45-minute daytime hip labral PT and shoulder mobility reminders',
+      importance: Notifications.AndroidImportance.MAX,
+      vibrationPattern: [0, 250, 150, 250],
+      enableVibrate: true,
       lightColor: '#1B6B56',
+      lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
       sound: 'default',
     });
   }
@@ -78,6 +87,28 @@ export async function getNotificationPermissionStatus(): Promise<PermissionState
   return 'denied';
 }
 
+export async function getExactAlarmsGranted(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true;
+  try {
+    const perms = await Notifications.getExactAlarmPermissionsAsync();
+    return Boolean(perms.granted);
+  } catch {
+    return true;
+  }
+}
+
+export async function requestExactAlarmPermissions(): Promise<boolean> {
+  if (Platform.OS !== 'android') return true;
+  try {
+    const current = await Notifications.getExactAlarmPermissionsAsync();
+    if (current.granted) return true;
+    const updated = await Notifications.requestExactAlarmPermissionsAsync();
+    return Boolean(updated.granted);
+  } catch {
+    return false;
+  }
+}
+
 export async function requestNotificationPermissions(): Promise<PermissionState> {
   if (Platform.OS === 'web') {
     if (typeof window === 'undefined' || !('Notification' in window)) {
@@ -104,18 +135,26 @@ export async function requestNotificationPermissions(): Promise<PermissionState>
 }
 
 /**
- * Cancels previous stretch reminders and schedules fresh native local notifications
- * matching the user's daytime window, interval, weekdays, and pause state.
- *
- * Strategy:
- * - All 7 days active & not paused: recurring DAILY triggers (19 notifications for 7 AM–9 PM @ 45m)
- * - Subset of weekdays & slots * days <= 60 & not paused: recurring WEEKLY triggers
- * - Otherwise (e.g., paused for rest of today or >60 weekly slots): up to 60 concrete DATE triggers
+ * Serializes notification resyncing so overlapping calls (e.g. bootstrap + AppState
+ * returning from the system permission dialog) never cancel each other's alarms.
  */
-export async function syncScheduledNotifications(
+export function syncScheduledNotifications(
   settings: ReminderSettings
 ): Promise<NotificationSyncResult> {
-  const permissionStatus = await getNotificationPermissionStatus();
+  const nextRun = syncQueue
+    .catch(() => undefined)
+    .then(() => runNotificationSync(settings));
+  syncQueue = nextRun;
+  return nextRun;
+}
+
+async function runNotificationSync(
+  settings: ReminderSettings
+): Promise<NotificationSyncResult> {
+  const [permissionStatus, exactAlarmsGranted] = await Promise.all([
+    getNotificationPermissionStatus(),
+    getExactAlarmsGranted(),
+  ]);
 
   if (Platform.OS === 'web') {
     const slots = settings.enabled
@@ -129,6 +168,7 @@ export async function syncScheduledNotifications(
       scheduledCount: slots.length,
       strategy: settings.enabled ? 'web-fallback' : 'none',
       permissionStatus,
+      exactAlarmsGranted: true,
     };
   }
 
@@ -144,6 +184,7 @@ export async function syncScheduledNotifications(
       scheduledCount: 0,
       strategy: 'none',
       permissionStatus,
+      exactAlarmsGranted,
     };
   }
 
@@ -160,22 +201,29 @@ export async function syncScheduledNotifications(
       scheduledCount: 0,
       strategy: 'none',
       permissionStatus,
+      exactAlarmsGranted,
     };
   }
 
   const soundValue: boolean | string = settings.soundEnabled ? 'default' : false;
+  // On Android, alarmClock uses AlarmManager.setAlarmClock(), which is exempt
+  // from Pixel Doze mode & Adaptive Battery deferral so reminders fire on time.
+  const delivery = Platform.OS === 'android' ? ('alarmClock' as const) : undefined;
   let scheduledCount = 0;
 
-  // Re-attach an active snooze notification if one is still in the future
   if (settings.snoozedUntilIso) {
     const snoozeDate = new Date(settings.snoozedUntilIso);
-    if (!Number.isNaN(snoozeDate.getTime()) && snoozeDate.getTime() > now.getTime() + 5000) {
+    if (
+      !Number.isNaN(snoozeDate.getTime()) &&
+      snoozeDate.getTime() > now.getTime() + 5000
+    ) {
       const prompt = getStretchPromptByIndex(0);
       await Notifications.scheduleNotificationAsync({
         content: {
           title: 'Snoozed Stretch Reminder',
           body: prompt.notificationBody,
           sound: soundValue,
+          priority: Notifications.AndroidNotificationPriority.MAX,
           categoryIdentifier: STRETCH_CATEGORY_ID,
           data: { type: 'snooze', stretchTitle: prompt.title },
         },
@@ -183,6 +231,7 @@ export async function syncScheduledNotifications(
           type: Notifications.SchedulableTriggerInputTypes.DATE,
           date: snoozeDate,
           channelId: STRETCH_CHANNEL_ID,
+          ...(delivery ? { delivery } : {}),
         },
       });
       scheduledCount += 1;
@@ -191,7 +240,7 @@ export async function syncScheduledNotifications(
 
   const maxRegularSlots = MAX_IOS_SAFE_NOTIFICATIONS - scheduledCount;
 
-  // Strategy 1: All 7 days active & not paused -> clean repeating DAILY triggers
+  // Strategy 1: All 7 days active & not paused -> repeating DAILY exact triggers
   if (!paused && settings.activeDays.length === 7 && slots.length <= maxRegularSlots) {
     for (let i = 0; i < slots.length; i++) {
       const slot = slots[i];
@@ -201,6 +250,7 @@ export async function syncScheduledNotifications(
           title: `Time to Stretch • ${prompt.title}`,
           body: prompt.notificationBody,
           sound: soundValue,
+          priority: Notifications.AndroidNotificationPriority.MAX,
           categoryIdentifier: STRETCH_CATEGORY_ID,
           data: { type: 'scheduled', stretchTitle: prompt.title },
         },
@@ -209,26 +259,25 @@ export async function syncScheduledNotifications(
           hour: slot.hour,
           minute: slot.minute,
           channelId: STRETCH_CHANNEL_ID,
+          ...(delivery ? { delivery } : {}),
         },
       });
       scheduledCount += 1;
     }
 
+    const osScheduled = await Notifications.getAllScheduledNotificationsAsync();
     return {
-      scheduledCount,
+      scheduledCount: osScheduled.length || scheduledCount,
       strategy: 'daily',
       permissionStatus,
+      exactAlarmsGranted,
     };
   }
 
-  // Strategy 2: Specific weekdays & total combinations fit under iOS 64-limit -> WEEKLY triggers
-  if (
-    !paused &&
-    slots.length * settings.activeDays.length <= maxRegularSlots
-  ) {
+  // Strategy 2: Specific weekdays & fits under iOS 64-limit -> WEEKLY exact triggers
+  if (!paused && slots.length * settings.activeDays.length <= maxRegularSlots) {
     let promptCursor = 0;
     for (const day of settings.activeDays) {
-      // Expo WeeklyTriggerInput uses 1 = Sunday .. 7 = Saturday
       const expoWeekday = day + 1;
       for (const slot of slots) {
         const prompt = getStretchPromptByIndex(promptCursor++);
@@ -237,6 +286,7 @@ export async function syncScheduledNotifications(
             title: `Time to Stretch • ${prompt.title}`,
             body: prompt.notificationBody,
             sound: soundValue,
+            priority: Notifications.AndroidNotificationPriority.MAX,
             categoryIdentifier: STRETCH_CATEGORY_ID,
             data: { type: 'scheduled', stretchTitle: prompt.title },
           },
@@ -246,20 +296,23 @@ export async function syncScheduledNotifications(
             hour: slot.hour,
             minute: slot.minute,
             channelId: STRETCH_CHANNEL_ID,
+            ...(delivery ? { delivery } : {}),
           },
         });
         scheduledCount += 1;
       }
     }
 
+    const osScheduled = await Notifications.getAllScheduledNotificationsAsync();
     return {
-      scheduledCount,
+      scheduledCount: osScheduled.length || scheduledCount,
       strategy: 'weekly',
       permissionStatus,
+      exactAlarmsGranted,
     };
   }
 
-  // Strategy 3: Paused for rest of today or dense custom weekday schedule -> rolling DATE queue
+  // Strategy 3: Paused for rest of today or dense weekday schedule -> rolling DATE queue
   const upcomingDates = getUpcomingOccurrences(settings, now, maxRegularSlots);
   for (let i = 0; i < upcomingDates.length; i++) {
     const prompt = getStretchPromptByIndex(i);
@@ -268,6 +321,7 @@ export async function syncScheduledNotifications(
         title: `Time to Stretch • ${prompt.title}`,
         body: prompt.notificationBody,
         sound: soundValue,
+        priority: Notifications.AndroidNotificationPriority.MAX,
         categoryIdentifier: STRETCH_CATEGORY_ID,
         data: { type: 'scheduled', stretchTitle: prompt.title },
       },
@@ -275,15 +329,18 @@ export async function syncScheduledNotifications(
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: upcomingDates[i],
         channelId: STRETCH_CHANNEL_ID,
+        ...(delivery ? { delivery } : {}),
       },
     });
     scheduledCount += 1;
   }
 
+  const osScheduled = await Notifications.getAllScheduledNotificationsAsync();
   return {
-    scheduledCount,
+    scheduledCount: osScheduled.length || scheduledCount,
     strategy: 'date-queue',
     permissionStatus,
+    exactAlarmsGranted,
   };
 }
 
@@ -292,7 +349,7 @@ export async function scheduleSnoozeNotification(
   soundEnabled: boolean
 ): Promise<Date> {
   const target = new Date(Date.now() + minutes * 60 * 1000);
-  const prompt = getStretchPromptByIndex(Math.floor(Math.random() * 8));
+  const prompt = getStretchPromptByIndex(Math.floor(Math.random() * 6));
 
   if (Platform.OS === 'web') {
     if (
@@ -310,19 +367,21 @@ export async function scheduleSnoozeNotification(
   }
 
   await setupNotificationCategoriesAndChannel();
+  const delivery = Platform.OS === 'android' ? ('alarmClock' as const) : undefined;
   await Notifications.scheduleNotificationAsync({
     content: {
       title: `Snoozed Stretch • ${prompt.title}`,
       body: prompt.notificationBody,
       sound: soundEnabled ? 'default' : false,
+      priority: Notifications.AndroidNotificationPriority.MAX,
       categoryIdentifier: STRETCH_CATEGORY_ID,
       data: { type: 'snooze', stretchTitle: prompt.title },
     },
     trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-      seconds: Math.max(60, Math.round(minutes * 60)),
-      repeats: false,
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: target,
       channelId: STRETCH_CHANNEL_ID,
+      ...(delivery ? { delivery } : {}),
     },
   });
 
@@ -353,19 +412,22 @@ export async function sendTestNotification(soundEnabled: boolean): Promise<boole
   const perm = await requestNotificationPermissions();
   if (perm !== 'granted') return false;
 
+  const target = new Date(Date.now() + 3000);
+  const delivery = Platform.OS === 'android' ? ('alarmClock' as const) : undefined;
   await Notifications.scheduleNotificationAsync({
     content: {
       title: `Time to Stretch • ${prompt.title}`,
       body: prompt.notificationBody,
       sound: soundEnabled ? 'default' : false,
+      priority: Notifications.AndroidNotificationPriority.MAX,
       categoryIdentifier: STRETCH_CATEGORY_ID,
       data: { type: 'test', stretchTitle: prompt.title },
     },
     trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
-      seconds: 3,
-      repeats: false,
+      type: Notifications.SchedulableTriggerInputTypes.DATE,
+      date: target,
       channelId: STRETCH_CHANNEL_ID,
+      ...(delivery ? { delivery } : {}),
     },
   });
 

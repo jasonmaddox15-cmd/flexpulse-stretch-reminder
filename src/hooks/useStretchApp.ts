@@ -8,6 +8,7 @@ import {
   ACTION_SNOOZE_10,
   configureNotifications,
   getNotificationPermissionStatus,
+  requestExactAlarmPermissions,
   requestNotificationPermissions,
   scheduleSnoozeNotification,
   sendTestNotification,
@@ -56,6 +57,7 @@ export function useStretchApp() {
     scheduledCount: 0,
     strategy: 'none',
     permissionStatus: 'undetermined',
+    exactAlarmsGranted: true,
   });
   const [now, setNow] = useState<Date>(() => new Date());
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -348,6 +350,19 @@ export function useStretchApp() {
     return status;
   }, [showToast]);
 
+  const enableExactAlarms = useCallback(async () => {
+    const granted = await requestExactAlarmPermissions();
+    const result = await syncScheduledNotifications(settingsRef.current);
+    setPermissionStatus(result.permissionStatus);
+    setSyncResult(result);
+    showToast(
+      granted
+        ? 'Exact alarms enabled — reminders will fire on time'
+        : 'Allow Alarms & reminders in Settings for exact timing'
+    );
+    return granted;
+  }, [showToast]);
+
   const toggleEnabled = useCallback(async () => {
     const nextEnabled = !settingsRef.current.enabled;
     if (nextEnabled && permissionStatus !== 'granted') {
@@ -448,6 +463,7 @@ export function useStretchApp() {
     snoozeReminder,
     triggerTestNotification,
     enablePermissions,
+    enableExactAlarms,
     toggleSlotDone,
   };
 }
