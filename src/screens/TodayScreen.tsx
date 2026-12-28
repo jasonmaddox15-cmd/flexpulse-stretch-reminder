@@ -107,7 +107,15 @@ export function TodayScreen({
   );
 
   const isSlotDone = completedSlotKeys.has(selectedSlotKey);
-  const isTimedRegimen = regimen.trackingMode === 'time';
+  const timedExercises = useMemo(
+    () => regimen.exercises.filter((ex) => ex.mode === 'time'),
+    [regimen.exercises]
+  );
+  const hasTimedExercise = timedExercises.length > 0;
+  const sessionTimerTotal =
+    regimen.trackingMode === 'time'
+      ? regimen.durationMinutes * 60
+      : timedExercises[0]?.timerSeconds ?? 30;
 
   // Local per-exercise checkmarks keyed by `${slotKey}:${exerciseId}`
   const [checkedExercises, setCheckedExercises] = useState<
@@ -118,16 +126,15 @@ export function TodayScreen({
     null
   );
 
-  // Compact countdown timer for timed shoulder slots only
-  const sessionTimerTotal = regimen.durationMinutes * 60;
+  // Compact countdown timer for timed shoulder slots & timed plank sets
   const [secondsLeft, setSecondsLeft] = useState<number>(sessionTimerTotal);
   const [timerRunning, setTimerRunning] = useState<boolean>(false);
 
   useEffect(() => {
     setTimerRunning(false);
-    setSecondsLeft(regimen.durationMinutes * 60);
+    setSecondsLeft(sessionTimerTotal);
     setExpandedExerciseId(null);
-  }, [selectedSlotKey, regimen.durationMinutes]);
+  }, [selectedSlotKey, sessionTimerTotal]);
 
   useEffect(() => {
     if (!timerRunning) return;
@@ -542,8 +549,8 @@ export function TodayScreen({
             })}
           </View>
 
-          {/* Compact Timer — only for timed shoulder sessions */}
-          {isTimedRegimen && (
+          {/* Compact Timer — for timed shoulder sessions & timed plank holds */}
+          {hasTimedExercise && (
             <View style={styles.timerBar}>
               <View style={styles.timerReadout}>
                 <Ionicons

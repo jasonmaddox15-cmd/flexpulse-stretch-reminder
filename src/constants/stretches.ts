@@ -57,13 +57,13 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
   },
   {
     id: 'shoulder-wall-chest',
-    title: 'Shoulders — Wall & Chest Reset',
+    title: 'Shoulders — Wall, Chest & Arm Circles',
     category: 'shoulder',
     trackingMode: 'time',
     focusArea: 'Shoulder Mobility',
-    durationMinutes: 3,
-    durationLabel: '3 min timed',
-    instruction: 'Timed chest opening and overhead glide.',
+    durationMinutes: 4,
+    durationLabel: '4 min timed',
+    instruction: 'Timed chest opening, overhead glide, and arm circles.',
     exercises: [
       {
         id: 'doorway-pec',
@@ -78,8 +78,16 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Slow wall slides & overhead reach',
         mode: 'time',
         prescription: '60s',
-        cue: 'Stand with your back or forearms lightly against the wall. Glide your arms smoothly overhead into a Y without shrugging your shoulders.',
+        cue: 'Stand with your back lightly against the wall. Glide your arms smoothly overhead into a Y without shrugging your shoulders.',
         timerSeconds: 60,
+      },
+      {
+        id: 'arm-circles',
+        name: 'Arm circles',
+        mode: 'time',
+        prescription: '30s',
+        cue: 'Extend both arms straight out to the sides at shoulder height and make smooth, controlled circles forward for 15s and backward for 15s.',
+        timerSeconds: 30,
       },
       {
         id: 'neck-shoulder-unwind',
@@ -91,7 +99,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
       },
     ],
     notificationBody:
-      '3-min timed shoulder mobility: chest opener, wall slides & shoulder circles.',
+      '4-min timed shoulder mobility: doorway pec opener, wall slides, arm circles & neck release.',
   },
   {
     id: 'hip-pt-mat-clamshells',
@@ -130,6 +138,44 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
     ],
     notificationBody:
       'Hip PT (2×10–15 reps): glute bridges, clamshells & reverse clamshells.',
+  },
+  {
+    id: 'hip-pt-standing-marching',
+    title: 'Standing Lower Body & Marching',
+    category: 'hip-pt',
+    trackingMode: 'reps',
+    focusArea: 'Hip Labral PT',
+    durationMinutes: 4,
+    durationLabel: '2 × 10–15 reps',
+    instruction: 'Standing calf raises, butt kickers, and marching knee raises.',
+    exercises: [
+      {
+        id: 'calf-raises',
+        name: 'Calf raises',
+        mode: 'reps',
+        prescription: '2 × 10–15 reps',
+        cue: 'Hold a chair or wall lightly for balance. Rise smoothly onto the balls of both feet, pause briefly at the top, then lower with control.',
+        sets: 2,
+      },
+      {
+        id: 'butt-kickers',
+        name: 'Butt kickers',
+        mode: 'reps',
+        prescription: '2 × 10–15 reps',
+        cue: 'Stand tall holding support if needed. Bend one knee to curl your heel up toward your glute while keeping thighs aligned and torso upright.',
+        sets: 2,
+      },
+      {
+        id: 'marching-knee-raises',
+        name: 'Knee raises (marching)',
+        mode: 'reps',
+        prescription: '2 × 10–15 reps',
+        cue: 'Stand tall and lift one bent knee smoothly upward toward comfortable waist height in a slow march, keeping your hips level and core steady.',
+        sets: 2,
+      },
+    ],
+    notificationBody:
+      'Standing PT break (2×10–15 reps): calf raises, butt kickers & marching knee raises.',
   },
   {
     id: 'hip-pt-3way-sliders',
@@ -206,6 +252,44 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
     ],
     notificationBody:
       '4-min timed shoulder mobility: open-books, external rotation & cross-body stretch.',
+  },
+  {
+    id: 'hip-pt-core-activations',
+    title: 'Core & Muscle Activations',
+    category: 'combo',
+    trackingMode: 'mixed',
+    focusArea: 'Hip PT & Core',
+    durationMinutes: 4,
+    durationLabel: 'Reps + 20–30s plank',
+    instruction: 'Isometric quad & glute activations paired with 20–30s planks.',
+    exercises: [
+      {
+        id: 'quad-activations',
+        name: 'Quad activations',
+        mode: 'reps',
+        prescription: '2 × 10–15 reps',
+        cue: 'Lie flat with one leg straight (optional small rolled towel under the knee). Tighten the front of your thigh and gently press the back of your knee down for 3–5 seconds per rep.',
+        sets: 2,
+      },
+      {
+        id: 'glute-activations',
+        name: 'Glute activations',
+        mode: 'reps',
+        prescription: '2 × 10–15 reps',
+        cue: 'Lie comfortably on your back with knees bent or straight. Gently squeeze your glutes together for 3–5 seconds without arching your lower back, then relax.',
+        sets: 2,
+      },
+      {
+        id: 'planks',
+        name: 'Planks',
+        mode: 'time',
+        prescription: '20–30s',
+        cue: 'Rest on your forearms with elbows directly under your shoulders. Brace your core and glutes to hold a straight line from head to heels for 20–30 seconds.',
+        timerSeconds: 30,
+      },
+    ],
+    notificationBody:
+      'PT break: quad activations, glute activations (2×10–15 reps) & 20–30s plank.',
   },
   {
     id: 'hip-pt-all-fours',
