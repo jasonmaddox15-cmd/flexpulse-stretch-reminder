@@ -1,0 +1,78 @@
+name: Build FlexPulse Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck and test
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Set monotonic Android versionCode for smooth in-place updates
+        run: |
+          node -e '
+            const fs = require("fs");
+            const cfg = JSON.parse(fs.readFileSync("app.json", "utf8"));
+            cfg.expo.android = cfg.expo.android || {};
+            cfg.expo.android.versionCode = Number(process.env.GITHUB_RUN_NUMBER) || 1;
+            fs.writeFileSync("app.json", JSON.stringify(cfg, null, 2) + "\n");
+          '
+
+      - name: Generate Android native project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build release APK (arm64-v8a for Pixel 10 Pro & modern Android)
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a
+
+      - name: Prepare FlexPulse.apk
+        run: cp android/app/build/outputs/apk/release/app-release.apk FlexPulse.apk
+
+      - name: Upload FlexPulse.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FlexPulse-apk
+          path: FlexPulse.apk
+
+      - name: Publish latest GitHub Release with direct APK download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" FlexPulse.apk \
+            --latest \
+            --title "FlexPulse $TAG" \
+            --notes "Tap FlexPulse.apk below on your Google Pixel 10 Pro to install or update FlexPulse."
