@@ -37,6 +37,8 @@ export interface ExerciseItem {
   mode: 'reps' | 'time';
   /** Display target, e.g. "2 × 10–15 reps" or "45s / side" */
   prescription: string;
+  /** Short physical-therapy form cue shown inside the diagram dropdown */
+  cue: string;
   /** Number of sets for rep-based exercises (default 2) */
   sets?: number;
   /** Timer duration in seconds for time-based exercises */

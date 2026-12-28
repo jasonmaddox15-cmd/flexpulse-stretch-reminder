@@ -16,6 +16,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Standing kickbacks',
         mode: 'reps',
         prescription: '2 × 10–15 reps',
+        cue: 'Hold a counter or chair for balance. Keep your torso upright and extend one leg straight back, squeezing the glute without arching your low back.',
         sets: 2,
       },
       {
@@ -23,6 +24,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Standing kicks to the side',
         mode: 'reps',
         prescription: '2 × 10–15 reps',
+        cue: 'Stand tall holding support. Lift your outside leg straight out to the side with toes pointing forward; avoid leaning your trunk.',
         sets: 2,
       },
       {
@@ -30,6 +32,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Single leg step ups',
         mode: 'reps',
         prescription: '2 × 10–15 reps',
+        cue: 'Place one foot flat on a low step. Drive smoothly up through your heel keeping your knee aligned over your toes, then lower slowly.',
         sets: 2,
       },
       {
@@ -37,6 +40,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Walking big steps',
         mode: 'reps',
         prescription: '2 × 10–15 reps',
+        cue: 'Take slow, deliberate long strides keeping your hips level and pelvis steady with each heel-to-toe step.',
         sets: 2,
       },
       {
@@ -44,6 +48,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Walking side steps (band around knees)',
         mode: 'reps',
         prescription: '2 × 10–15 reps',
+        cue: 'Loop a resistance band just above your knees, drop into a slight mini-squat, and step sideways keeping steady tension on the band.',
         sets: 2,
       },
     ],
@@ -65,6 +70,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Doorway or wall pec opener (both sides)',
         mode: 'time',
         prescription: '45s / side',
+        cue: 'Rest your forearm on the doorframe at shoulder height and gently lean forward until you feel a comfortable stretch across your chest.',
         timerSeconds: 45,
       },
       {
@@ -72,6 +78,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Slow wall slides & overhead reach',
         mode: 'time',
         prescription: '60s',
+        cue: 'Stand with your back or forearms lightly against the wall. Glide your arms smoothly overhead into a Y without shrugging your shoulders.',
         timerSeconds: 60,
       },
       {
@@ -79,6 +86,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Gentle shoulder circles & neck release',
         mode: 'time',
         prescription: '30s',
+        cue: 'Roll both shoulders slowly up, back, and down, then gently tilt ear toward shoulder to release upper-trap tension.',
         timerSeconds: 30,
       },
     ],
@@ -100,6 +108,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Glute bridges',
         mode: 'reps',
         prescription: '2 × 10–15 reps',
+        cue: 'Lie on your back with knees bent and feet hip-width apart. Squeeze your glutes to lift your hips into a straight line, then lower slowly.',
         sets: 2,
       },
       {
@@ -107,6 +116,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Clamshells',
         mode: 'reps',
         prescription: '2 × 10–15 reps',
+        cue: 'Lie on your side with hips stacked and knees bent. Keep your feet together and open your top knee smoothly without rolling your pelvis back.',
         sets: 2,
       },
       {
@@ -114,6 +124,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Reverse clamshells',
         mode: 'reps',
         prescription: '2 × 10–15 reps',
+        cue: 'Lie on your side with knees bent and resting together. Keep your knees touching while lifting your top foot and ankle upward.',
         sets: 2,
       },
     ],
@@ -135,6 +146,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Slider under one foot — sideways',
         mode: 'reps',
         prescription: '2 × 10–15 reps',
+        cue: 'Keep weight on your standing leg with a soft knee. Glide the slider foot straight out to the side, then draw it smoothly back under your hip.',
         sets: 2,
       },
       {
@@ -142,6 +154,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Slider under one foot — backwards at 45°',
         mode: 'reps',
         prescription: '2 × 10–15 reps',
+        cue: 'With your standing knee aligned over your toes, glide the slider foot diagonally backward at a 45° angle, then pull back with control.',
         sets: 2,
       },
       {
@@ -149,6 +162,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Slider under one foot — straight back',
         mode: 'reps',
         prescription: '2 × 10–15 reps',
+        cue: 'Keep your torso tall and glide the slider foot straight behind you into a controlled reach, then pull back smoothly to standing.',
         sets: 2,
       },
     ],
@@ -170,6 +184,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Open-book thoracic rotation (both sides)',
         mode: 'time',
         prescription: '45s / side',
+        cue: 'Lie on your side with knees stacked and arms extended in front. Open your top arm across your chest toward the floor, following with your eyes.',
         timerSeconds: 45,
       },
       {
@@ -177,6 +192,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Gentle external rotation mobility flow',
         mode: 'time',
         prescription: '60s',
+        cue: 'Keep your elbows tucked softly against your ribs at 90° and smoothly rotate both forearms outward, squeezing your shoulder blades.',
         timerSeconds: 60,
       },
       {
@@ -184,6 +200,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Cross-body posterior shoulder stretch',
         mode: 'time',
         prescription: '45s / side',
+        cue: 'Bring one arm gently across your chest at shoulder level and use your opposite forearm to apply light pressure without shrugging.',
         timerSeconds: 45,
       },
     ],
@@ -205,6 +222,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'Cat-cow',
         mode: 'reps',
         prescription: '2 × 10–15 reps',
+        cue: 'On hands and knees, round your spine gently upward (Cat), then smoothly soften your belly and lift your chest (Cow) with slow breaths.',
         sets: 2,
       },
       {
@@ -212,6 +230,7 @@ export const STRETCH_PROMPTS: StretchPrompt[] = [
         name: 'On all fours doing kickbacks',
         mode: 'reps',
         prescription: '2 × 10–15 reps',
+        cue: 'Hands under shoulders, knees under hips. Brace your core and press one leg smoothly behind you while keeping your pelvis level.',
         sets: 2,
       },
     ],

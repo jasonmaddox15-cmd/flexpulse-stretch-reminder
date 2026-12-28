@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { ExerciseDiagram } from '../components/ExerciseDiagram';
 import {
   buildSlotKey,
   getStretchPromptByIndex,
@@ -112,6 +113,10 @@ export function TodayScreen({
   const [checkedExercises, setCheckedExercises] = useState<
     Record<string, boolean>
   >({});
+  // Currently expanded exercise ID showing the PT diagram dropdown
+  const [expandedExerciseId, setExpandedExerciseId] = useState<string | null>(
+    null
+  );
 
   // Compact countdown timer for timed shoulder slots only
   const sessionTimerTotal = regimen.durationMinutes * 60;
@@ -121,6 +126,7 @@ export function TodayScreen({
   useEffect(() => {
     setTimerRunning(false);
     setSecondsLeft(regimen.durationMinutes * 60);
+    setExpandedExerciseId(null);
   }, [selectedSlotKey, regimen.durationMinutes]);
 
   useEffect(() => {
@@ -439,56 +445,99 @@ export function TodayScreen({
             </View>
           </View>
 
-          {/* Simple Exercise Checklist */}
+          {/* Simple Exercise Checklist with PT Diagram Dropdown */}
           <View style={styles.checklist}>
             {regimen.exercises.map((exercise) => {
               const checked =
                 isSlotDone ||
                 Boolean(checkedExercises[`${selectedSlotKey}:${exercise.id}`]);
+              const expanded = expandedExerciseId === exercise.id;
 
               return (
-                <Pressable
+                <View
                   key={exercise.id}
-                  onPress={() => toggleExerciseCheck(exercise.id)}
-                  style={({ pressed }) => [
-                    styles.checkRow,
+                  style={[
+                    styles.checkCard,
                     checked && styles.checkRowDone,
-                    pressed && styles.pressed,
+                    expanded && styles.checkCardExpanded,
                   ]}
                 >
-                  <Ionicons
-                    name={checked ? 'checkmark-circle' : 'ellipse-outline'}
-                    size={22}
-                    color={checked ? COLORS.primary : COLORS.textMuted}
-                  />
-                  <Text
-                    style={[
-                      styles.exerciseName,
-                      checked && styles.exerciseNameDone,
-                    ]}
-                  >
-                    {exercise.name}
-                  </Text>
-                  <View
-                    style={[
-                      styles.prescriptionBadge,
-                      exercise.mode === 'reps'
-                        ? styles.prescriptionReps
-                        : styles.prescriptionTime,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.prescriptionText,
-                        exercise.mode === 'reps'
-                          ? styles.prescriptionTextReps
-                          : styles.prescriptionTextTime,
+                  <View style={styles.checkRowInner}>
+                    <Pressable
+                      onPress={() => toggleExerciseCheck(exercise.id)}
+                      style={({ pressed }) => [
+                        styles.checkMainTap,
+                        pressed && styles.pressed,
                       ]}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked }}
                     >
-                      {exercise.prescription}
-                    </Text>
+                      <Ionicons
+                        name={checked ? 'checkmark-circle' : 'ellipse-outline'}
+                        size={22}
+                        color={checked ? COLORS.primary : COLORS.textMuted}
+                      />
+                      <Text
+                        style={[
+                          styles.exerciseName,
+                          checked && styles.exerciseNameDone,
+                        ]}
+                      >
+                        {exercise.name}
+                      </Text>
+                      <View
+                        style={[
+                          styles.prescriptionBadge,
+                          exercise.mode === 'reps'
+                            ? styles.prescriptionReps
+                            : styles.prescriptionTime,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.prescriptionText,
+                            exercise.mode === 'reps'
+                              ? styles.prescriptionTextReps
+                              : styles.prescriptionTextTime,
+                          ]}
+                        >
+                          {exercise.prescription}
+                        </Text>
+                      </View>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() =>
+                        setExpandedExerciseId((prev) =>
+                          prev === exercise.id ? null : exercise.id
+                        )
+                      }
+                      hitSlop={8}
+                      style={({ pressed }) => [
+                        styles.chevronBtn,
+                        expanded && styles.chevronBtnActive,
+                        pressed && styles.pressed,
+                      ]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${
+                        expanded ? 'Hide' : 'Show'
+                      } diagram for ${exercise.name}`}
+                    >
+                      <Ionicons
+                        name={expanded ? 'chevron-up' : 'chevron-down'}
+                        size={16}
+                        color={expanded ? COLORS.primary : COLORS.textSecondary}
+                      />
+                    </Pressable>
                   </View>
-                </Pressable>
+
+                  {expanded && (
+                    <View style={styles.diagramDropdown}>
+                      <ExerciseDiagram exerciseId={exercise.id} />
+                      <Text style={styles.diagramCue}>{exercise.cue}</Text>
+                    </View>
+                  )}
+                </View>
               );
             })}
           </View>
@@ -881,20 +930,56 @@ const styles = StyleSheet.create({
   checklist: {
     gap: 8,
   },
-  checkRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+  checkCard: {
     backgroundColor: COLORS.surface,
     borderRadius: RADII.sm,
     borderWidth: 1,
     borderColor: COLORS.borderSubtle,
-    paddingVertical: 11,
-    paddingHorizontal: 12,
+    overflow: 'hidden',
+  },
+  checkCardExpanded: {
+    borderColor: '#BFDCD1',
+  },
+  checkRowInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 9,
+    paddingLeft: 12,
+    paddingRight: 8,
+    gap: 6,
+  },
+  checkMainTap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 2,
   },
   checkRowDone: {
     backgroundColor: '#F1F8F5',
     borderColor: '#CDE4DA',
+  },
+  chevronBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: COLORS.surfaceSubtle,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chevronBtnActive: {
+    backgroundColor: COLORS.primaryLight,
+  },
+  diagramDropdown: {
+    paddingHorizontal: 12,
+    paddingBottom: 12,
+    paddingTop: 2,
+    gap: 8,
+  },
+  diagramCue: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: COLORS.textSecondary,
   },
   exerciseName: {
     flex: 1,
